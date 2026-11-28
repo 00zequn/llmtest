@@ -58,9 +58,9 @@ class Tokenizer(ABC):
         """解码ID，获取字符串"""
 
     def _build_vocab(self):
-        vocab = {idx: bytes(idx) for idx in range(256)}
+        vocab = {idx: bytes([idx]) for idx in range(256)}
         for (p0, p1), idx in self.merges.items():
-            vocab[idx] = p0+p1  #bytes的操作形式类似str，可以用+做拼接
+            vocab[idx] = vocab[p0]+vocab[p1]  #bytes的操作形式类似str，可以用+做拼接
         for special, idx in self.special_tokens.items():
             vocab[idx] = special.encode("utf-8")
         return vocab
