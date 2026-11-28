@@ -5,17 +5,17 @@ class BasicTokenizer(Tokenizer):
         super().__init__()
 
     def train(self, text, max_vocab_size: int | None = None, min_frequency: int | None = 2, verbose=False):
-        assert max_vocab_size >= 256 or max_vocab_size is None 
-        assert min_frequency >= 1 or min_frequency is None
+        assert  max_vocab_size is None or max_vocab_size >= 256
+        assert min_frequency is None or  min_frequency >= 1
         text_bytes = text.encode("utf-8")
         ids = list(text_bytes)
         merges = {}
-        vocab = {idx: bytes(idx) for idx in range(256)}
+        vocab = {idx: bytes([idx]) for idx in range(256)}
         while max_vocab_size is None or len(vocab) < max_vocab_size:
             stats = get_stats(ids)
             if not stats:
                 break
-            pair = max(stats, key=stats.get)
+            pair = max(stats, key=lambda p: stats[p])
             frequency = stats[pair]
 
             if min_frequency is not None and frequency < min_frequency:
