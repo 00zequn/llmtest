@@ -10,3 +10,48 @@ target/
 *.log
 .vscode/
 .idea/
+
+# Local credentials (keep example environment configuration versioned)
+!.env.example
+.aws/
+
+# Python tools and packaging
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# Downloaded corpora, processed datasets, and local caches
+/data/
+/datasets/
+/.cache/
+/.triton/
+
+# Model weights and training artifacts
+/checkpoints/
+/models/
+/outputs/
+/artifacts/
+/runs/
+/logs/
+/wandb/
+/lightning_logs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+events.out.tfevents.*
+
+# Machine-local files
+.DS_Store
+Thumbs.db
+core
+core.*
+
+# Keep pyproject.toml and uv.lock tracked for reproducibility.
