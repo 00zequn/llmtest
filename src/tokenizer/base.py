@@ -1,5 +1,4 @@
 from operator import invert
-from pyexpat import model
 from tokenize import Special
 import  unicodedata
 from abc import ABC, abstractmethod
@@ -68,14 +67,14 @@ class Tokenizer(ABC):
     def save(self, file_prefix):
         """保存模型词表和用户查看词表"""
         model_file = file_prefix + ".model"
-        with open(model, "w") as f:
+        with open(model_file, "w") as f:
             f.write("mybpe v1\n")
             f.write(f"{self.pattern}\n")
             f.write(f"{len(self.special_tokens)}\n")
             for special, idx in self.special_tokens.items():
                 f.write(f"{special} {idx}\n")
             for idx1, idx2 in self.merges:
-                f.write(f"{idx1} {idx2}")
+                f.write(f"{idx1} {idx2}\n")
         vocab_file = file_prefix + ".vocab"
         invert_merges = {idx: pair for pair, idx in self.merges.items()}
         with open(vocab_file, "w") as f:
@@ -89,18 +88,19 @@ class Tokenizer(ABC):
                 else:
                     f.write(f"[{s}] {idx}\n")
     def load(self, model_file):
-        assert model_file.endwith(".model")
+        assert model_file.endswith(".model")
         merges = {}
         special_tokens = {}
         idx = 256
         with open(model_file, "r", encoding="utf-8") as f:
             version = f.readline().strip()
             assert version == "mybpe v1"
-            self.pattern = f.readline.strip()
-            num_sepcial = int(f.readline.strip())
-            for _ in num_sepcial:
-                special, special_idx = f.readline.strip().split()
-                special_tokens[special_idx] = special 
+            self.pattern = f.readline().strip()
+            num_sepcial = int(f.readline().strip())
+            for _ in range(num_sepcial):
+                special, special_idx = f.readline().strip().split()
+                special_tokens[special] = int(special_idx)
+
             for line in f:
                 idx1, idx2 = map(int, line.split())
                 merges[(idx1, idx2)] = idx 
