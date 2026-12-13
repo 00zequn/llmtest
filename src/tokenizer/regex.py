@@ -1,5 +1,4 @@
 import regex as re
-from torch import chunk
 from base import Tokenizer,get_stats, merge
 
 GPT2_SPLIT_PATTERN = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
