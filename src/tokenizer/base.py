@@ -1,11 +1,12 @@
-from operator import invert
-from tokenize import Special
-import  unicodedata
+import unicodedata
 from abc import ABC, abstractmethod
+from itertools import pairwise
+from pathlib import Path
+
 
 def get_stats(ids, counts=None):
     counts = {} if counts is None else counts
-    for pair in zip(ids, ids[1:]):
+    for pair in pairwise(ids):
         counts[pair] = counts.get(pair, 0) + 1
     return counts
 
@@ -28,7 +29,7 @@ def replace_control_characters(s: str):
             chars.append(ch)
         else:
             chars.append(f"\\u{ord(ch):04x}")
-        return "".join(chars)
+    return "".join(chars)
 
 def render_token(t: bytes):
     s = t.decode("utf-8", errors="replace")
@@ -64,20 +65,20 @@ class Tokenizer(ABC):
             vocab[idx] = special.encode("utf-8")
         return vocab
 
-    def save(self, file_prefix):
-        """保存模型词表和用户查看词表"""
-        model_file = file_prefix + ".model"
-        with open(model_file, "w") as f:
+    def save(self, file_prefix: str | Path):
+        """按路径前缀保存 .model 和 .vocab，自动创建父目录。"""
+        prefix = Path(file_prefix)
+        prefix.parent.mkdir(parents=True, exist_ok=True)
+        model_file = Path(f"{prefix}.model")
+        vocab_file = Path(f"{prefix}.vocab")
+        with model_file.open("w", encoding="utf-8") as f:
             f.write("mybpe v1\n")
             f.write(f"{self.pattern}\n")
             f.write(f"{len(self.special_tokens)}\n")
-            for special, idx in self.special_tokens.items():
-                f.write(f"{special} {idx}\n")
-            for idx1, idx2 in self.merges:
-                f.write(f"{idx1} {idx2}\n")
-        vocab_file = file_prefix + ".vocab"
+            f.writelines(f"{special} {idx}\n" for special, idx in self.special_tokens.items())
+            f.writelines(f"{idx1} {idx2}\n" for idx1, idx2 in self.merges)
         invert_merges = {idx: pair for pair, idx in self.merges.items()}
-        with open(vocab_file, "w") as f:
+        with vocab_file.open("w", encoding="utf-8") as f:
             for idx, token in self.vocab.items():
                 s = render_token(token)
                 if idx in invert_merges:
@@ -87,23 +88,29 @@ class Tokenizer(ABC):
                     f.write(f"[{s0}][{s1}] -> [{s}] {idx}\n")
                 else:
                     f.write(f"[{s}] {idx}\n")
-    def load(self, model_file):
-        assert model_file.endswith(".model")
+
+    def load(self, model_file: str | Path):
+        """从 .model 文件恢复分词器，无需读取 .vocab。"""
+        model_file = Path(model_file)
+        if model_file.suffix != ".model":
+            raise ValueError(f"模型文件必须以 .model 结尾，收到 {model_file}")
         merges = {}
         special_tokens = {}
         idx = 256
-        with open(model_file, "r", encoding="utf-8") as f:
+        with model_file.open("r", encoding="utf-8") as f:
             version = f.readline().strip()
-            assert version == "mybpe v1"
-            self.pattern = f.readline().strip()
-            num_sepcial = int(f.readline().strip())
-            for _ in range(num_sepcial):
-                special, special_idx = f.readline().strip().split()
+            if version != "mybpe v1":
+                raise ValueError(f"不支持的模型版本 {version!r}")
+            self.pattern = f.readline().rstrip("\n")
+            num_special = int(f.readline().strip())
+            for _ in range(num_special):
+                special, special_idx = f.readline().rstrip("\n").rsplit(" ", 1)
                 special_tokens[special] = int(special_idx)
 
             for line in f:
                 idx1, idx2 = map(int, line.split())
-                merges[(idx1, idx2)] = idx 
+                merges[(idx1, idx2)] = idx
                 idx += 1
         self.merges = merges
         self.special_tokens = special_tokens
+        self.vocab = self._build_vocab()
